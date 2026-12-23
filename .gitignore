@@ -1,3 +1,5 @@
 node_modules/
 reports/
 dist/
+eval-reports/
+.env

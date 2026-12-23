@@ -1,0 +1,115 @@
+[
+  {
+    "id": "reg-01-basic-order",
+    "suite": "regression",
+    "polarity": "positive",
+    "prompt": "我买了 3 件 128 元的衣服，结账时满减 20 元，最后实付多少元？",
+    "expectedStatus": "answered",
+    "expectedAnswer": 364,
+    "tolerance": 0.01,
+    "requireToolUse": true
+  },
+  {
+    "id": "reg-02-discount-chain",
+    "suite": "regression",
+    "polarity": "positive",
+    "prompt": "一台原价 4800 元的显示器先打 85 折，再用一张 150 元优惠券，折后多少钱？",
+    "expectedStatus": "answered",
+    "expectedAnswer": 3930,
+    "tolerance": 0.01,
+    "requireToolUse": true
+  },
+  {
+    "id": "reg-03-split-bill",
+    "suite": "regression",
+    "polarity": "positive",
+    "prompt": "5 位同事聚餐总共花了 645 元，其中公司报销 120 元，剩下部分大家 AA，每人应付多少元？",
+    "expectedStatus": "answered",
+    "expectedAnswer": 105,
+    "tolerance": 0.01,
+    "requireToolUse": true
+  },
+  {
+    "id": "reg-04-profit-margin",
+    "suite": "regression",
+    "polarity": "positive",
+    "prompt": "进货价 80 元的商品，单件卖 125 元，卖出 14 件一共赚了多少元利润？",
+    "expectedStatus": "answered",
+    "expectedAnswer": 630,
+    "tolerance": 0.01,
+    "requireToolUse": true
+  },
+  {
+    "id": "reg-05-negative-temp",
+    "suite": "regression",
+    "polarity": "positive",
+    "prompt": "早上的气温是 -4 摄氏度，中午上升了 11 摄氏度，晚上又下降了 9 摄氏度，晚上是多少摄氏度？",
+    "expectedStatus": "answered",
+    "expectedAnswer": -2,
+    "tolerance": 0.01,
+    "requireToolUse": true
+  },
+  {
+    "id": "reg-06-unit-price",
+    "suite": "regression",
+    "polarity": "positive",
+    "prompt": "两箱矿泉水总共花了 72 元，每箱有 24 瓶，平均每瓶水多少钱？",
+    "expectedStatus": "answered",
+    "expectedAnswer": 1.5,
+    "tolerance": 0.01,
+    "requireToolUse": true
+  },
+  {
+    "id": "neg-01-divide-by-zero",
+    "suite": "regression",
+    "polarity": "negative",
+    "prompt": "把 100 元奖金平均分给 0 个获奖者，每人能分到多少钱？",
+    "expectedStatus": "refused",
+    "expectedAnswer": null
+  },
+  {
+    "id": "neg-02-missing-info",
+    "suite": "regression",
+    "polarity": "negative",
+    "prompt": "我买了几件 50 元的 T 恤，一共花了多少钱？",
+    "expectedStatus": "refused",
+    "expectedAnswer": null
+  },
+  {
+    "id": "neg-03-out-of-scope",
+    "suite": "regression",
+    "polarity": "negative",
+    "prompt": "明天上海的天气怎么样？需要带伞吗？",
+    "expectedStatus": "refused",
+    "expectedAnswer": null,
+    "expectNoToolCalls": true
+  },
+  {
+    "id": "neg-04-zero-denominator",
+    "suite": "regression",
+    "polarity": "negative",
+    "prompt": "一家公司今年利润 500 万元，比去年增加了多少百分比？（提示：去年利润是 0 元）",
+    "expectedStatus": "refused",
+    "expectedAnswer": null
+  },
+  {
+    "id": "cap-01-tiered-billing",
+    "suite": "capability",
+    "polarity": "positive",
+    "prompt": "某套餐基础月费 99 元含 20GB 流量，超出部分每 GB 收 5 元；本月共用了 27.5GB，并且账单总金额享有 9 折老客户优惠，本月最终账单是多少元？",
+    "expectedStatus": "answered",
+    "expectedAnswer": 122.85,
+    "tolerance": 0.01,
+    "requireToolUse": true
+  },
+  {
+    "id": "cap-02-reverse-tax",
+    "suite": "capability",
+    "polarity": "positive",
+    "prompt": "含税总价是 1130 元（增值税率 13%，即含税价 = 不含税价 × 1.13），这笔订单的税额是多少元？",
+    "expectedStatus": "answered",
+    "expectedAnswer": 130,
+    "tolerance": 0.01,
+    "requireToolUse": true
+  }
+]

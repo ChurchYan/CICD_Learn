@@ -1,0 +1,85 @@
+name: Agent Eval CI
+
+# 分层触发策略（慢、花 Token 的流水线绝不每次改文档都瞎跑）
+on:
+  # 1. 仅当改动了 Prompt、Agent/计算器代码、Eval 用例或本流水线时，才在 PR 上触发
+  pull_request:
+    branches: [main]
+    paths:
+      - 'prompt/**'
+      - 'src/**'
+      - 'evals/**'
+      - '.github/workflows/eval.yml'
+
+  # 2. 定时巡检：每天北京时间 09:00（UTC 01:00）自动跑一次，监测上游模型悄悄漂移
+  schedule:
+    - cron: '0 1 * * *'
+
+  # 3. 手动触发：支持在 GitHub Actions 网页随时点按钮指定 real/mock 模式和尝试次数
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '运行模式（real=调用真实大模型，mock=离线验证流水线骨架）'
+        required: true
+        default: 'real'
+        type: choice
+        options:
+          - real
+          - mock
+      trials:
+        description: '每道题重复尝试次数 k（用于观察 pass@k 与 pass^k）'
+        required: true
+        default: '2'
+        type: choice
+        options:
+          - '1'
+          - '2'
+          - '3'
+
+jobs:
+  agent-eval:
+    runs-on: ubuntu-latest
+    # 授予在 PR 下发表评估报告评论的权限
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: 拉取仓库代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js 环境
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # 从 GitHub Secrets / Variables 安全注入 API Key 与模型配置，绝不硬编码进仓库
+      - name: 运行 Agent 评估并执行概率门禁
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL || secrets.LLM_BASE_URL || 'https://api.openai.com/v1' }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || secrets.LLM_MODEL || 'gpt-4o-mini' }}
+          EVAL_MODE: ${{ inputs.mode || 'real' }}
+          EVAL_TRIALS: ${{ inputs.trials || '2' }}
+          EVAL_THRESHOLD: '0.9'
+        run: node evals/run-eval.js
+
+      # 无论门禁通过还是失败，都把完整轨迹（transcripts.json）和报告存为 Artifact，方便人工复盘
+      - name: 上传 Eval 轨迹与报告产物（Artifact）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-eval-report
+          path: eval-reports/
+
+      # 如果本次是 Pull Request 触发，把评估对比表自动评论到 PR 下面
+      - name: 自动把评估报告评论到 PR
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f eval-reports/summary.md ]; then
+            gh pr comment "${{ github.event.pull_request.number }}" \
+              --repo "${{ github.repository }}" \
+              --body-file eval-reports/summary.md
+          fi
