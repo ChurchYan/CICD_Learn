@@ -1,0 +1,10 @@
+{
+  "name": "cicd-learn-calculator",
+  "version": "1.0.0",
+  "description": "Minimal Node.js calculator for learning GitHub Actions CI/CD",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "test:ci": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/test-report.xml"
+  }
+}

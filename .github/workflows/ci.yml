@@ -1,0 +1,36 @@
+name: Calculator CI
+
+# Event（触发器）：往 main 分支 push 代码或提 Pull Request 时自动启动
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Job（任务）：在全新的 Ubuntu 虚拟机（Runner）里执行
+jobs:
+  unit-test:
+    runs-on: ubuntu-latest
+
+    # Step（步骤）：在同一台 Runner 上按顺序执行
+    steps:
+      - name: 拉取仓库代码（Action）
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js 环境（Action）
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: 运行单元测试并生成报告（Shell 命令）
+        run: |
+          mkdir -p reports
+          npm run test:ci
+
+      # Artifact（产物）：无论测试成功还是失败，都把报告文件上传到云端供下载
+      - name: 上传测试报告产物（Action）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: calculator-test-report
+          path: reports/test-report.xml
