@@ -1,36 +1,84 @@
-name: Calculator CI
+name: Calculator CI/CD
 
-# Event（触发器）：往 main 分支 push 代码或提 Pull Request 时自动启动
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
 
-# Job（任务）：在全新的 Ubuntu 虚拟机（Runner）里执行
 jobs:
+  # Job 1（CI 质量门禁）：在 PR 和 main 上都会运行，不通过则阻断后续所有步骤
   unit-test:
     runs-on: ubuntu-latest
-
-    # Step（步骤）：在同一台 Runner 上按顺序执行
     steps:
-      - name: 拉取仓库代码（Action）
+      - name: 拉取仓库代码
         uses: actions/checkout@v4
 
-      - name: 安装 Node.js 环境（Action）
+      - name: 安装 Node.js 环境
         uses: actions/setup-node@v4
         with:
           node-version: '24'
 
-      - name: 运行单元测试并生成报告（Shell 命令）
+      - name: 运行单元测试并生成报告
         run: |
           mkdir -p reports
           npm run test:ci
 
-      # Artifact（产物）：无论测试成功还是失败，都把报告文件上传到云端供下载
-      - name: 上传测试报告产物（Action）
+      - name: 上传测试报告产物
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: calculator-test-report
           path: reports/test-report.xml
+
+  # Job 2（构建打包）：依赖 unit-test，只有测试全绿才会启动
+  build:
+    needs: unit-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取仓库代码
+        uses: actions/checkout@v4
+
+      - name: 打包计算器发布包
+        run: |
+          mkdir -p dist
+          tar -czf dist/calculator-v1.0.${{ github.run_number }}.tar.gz src package.json
+          ls -lh dist
+
+      # 上传构建产物，专门供下游 release Job 跨虚拟机下载使用
+      - name: 上传构建产物（Artifact）
+        uses: actions/upload-artifact@v4
+        with:
+          name: calculator-bundle
+          path: dist/calculator-v1.0.${{ github.run_number }}.tar.gz
+
+  # Job 3（CD 正式发布）：仅在合入 main 后触发 + 需要人工审批放行
+  release:
+    needs: build
+    # 关键条件：提 PR 时跳过发布，只有真正合并进 main 才进入发布流程
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # 绑定 GitHub Environment：命中该环境的“人工审批”规则后会自动暂停等你签字
+    environment: production
+    # 最小权限原则：只给发布这个 Job 授予写 Release 的权限
+    permissions:
+      contents: write
+    steps:
+      # 注意：这里不需要 checkout 源码，直接消费上游 build 产出的精确 Artifact（Build once, deploy anywhere）
+      - name: 从上游 Job 下载构建产物（Artifact）
+        uses: actions/download-artifact@v4
+        with:
+          name: calculator-bundle
+          path: dist
+
+      - name: 校验产物并发布 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -lh dist
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" dist/*.tar.gz \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "Calculator $TAG" \
+            --notes "由 GitHub Actions CD 流水线在通过测试与人工审批后自动发布。"
